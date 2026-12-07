@@ -46,6 +46,7 @@ function mergePlans(a: Plan, b: Plan): Plan {
     unchanged: a.unchanged + b.unchanged,
     incompleteSources: [...new Set([...a.incompleteSources, ...b.incompleteSources])],
     untouched: [...a.untouched, ...b.untouched],
+    keptPast: [...a.keptPast, ...b.keptPast],
     safety: {
       managedInScope: a.safety.managedInScope + b.safety.managedInScope,
       deletes: a.safety.deletes + b.safety.deletes,
@@ -248,6 +249,7 @@ export async function runSplitSync(
     moodlePlan.unchanged === 0 &&
     moodlePlan.deletes.length === 0 &&
     moodlePlan.untouched.length === 0 &&
+    moodlePlan.keptPast.length === 0 &&
     (rp.applied?.failures.length ?? 0) === 0;
   return {
     status,

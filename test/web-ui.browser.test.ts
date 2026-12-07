@@ -989,16 +989,18 @@ describe.skipIf(!browser)('web UI in a real browser', () => {
   });
 
   it('Service: the schedule is saved in hours; pages update by themselves when something happens elsewhere', async () => {
+    // Relative to the real clock: a next run in the past reads as "The scheduler is behind".
+    const fromNow = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
     let hb: Record<string, unknown> = {
       version: '0',
       pid: 1,
-      startedAt: '2026-11-06T08:00:00.000Z',
+      startedAt: fromNow(-120),
       intervalMinutes: 120,
       autoSync: true,
-      lastRunAt: '2026-11-06T09:00:00.000Z',
-      lastOkAt: '2026-11-06T09:00:00.000Z',
+      lastRunAt: fromNow(-60),
+      lastOkAt: fromNow(-60),
       lastStatus: 'ok',
-      nextRunAt: '2026-11-06T11:00:00.000Z',
+      nextRunAt: fromNow(60),
       lastCounts: { created: 1, patched: 0, deleted: 0, unchanged: 3, failed: 0 },
     };
     const cbs: (() => void)[] = [];

@@ -36,7 +36,7 @@ test/ fixtures/   scripts/   docker/
 
 ## Core model
 `CanonicalEvent { source, sourceId, kind(lecture|exam|exam_call|booking|deadline|assignment|moodle), title, start, end|allDay, location?, url?, description?, hash }`.
-Google event ID = base32hex(sha1(`source:sourceId`)) so upserts are idempotent. The differ compares `hash`; the applier does create / patch / delete. Items that disappear from a source are removed from the calendar only if (a) the source fetch fully succeeded and (b) the deletion count is under a safety threshold (default: refuse if > 30% of managed events would go; require `--force`). `sync --dry-run` prints the plan and writes nothing. Each run is recorded in sqlite and shown on the status page.
+Google event ID = base32hex(sha1(`source:sourceId`)) so upserts are idempotent. The differ compares `hash`; the applier does create / patch / delete. Items that disappear from a source are removed from the calendar only if (a) the source fetch fully succeeded and (b) the deletion count is under a safety threshold (default: refuse if > 30% of managed events would go; require `--force`). Events that already started are never removed and are not part of that share (decision 042). `sync --dry-run` prints the plan and writes nothing. Each run is recorded in sqlite and shown on the status page.
 
 ## Errors (verbosity is a feature)
 Every user-facing error has: stable code (`E_GOOGLE_AUTH_EXPIRED`), **what happened**, **likely why**, **what to do**, and a docs anchor in `docs/ERRORS.md`. Never a bare stack trace in the wizard or in `doctor`; stack traces go to debug logs only. `doctor` checks: data dir writable, Google token valid, calendar reachable, each enabled source reachable and authenticated, clock/TZ sane, last sync result.

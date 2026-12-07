@@ -1,6 +1,7 @@
 import type { ManagedEvent } from '../google/calendar.js';
 import type { CanonicalEvent, SourceResult } from '../sources/types.js';
 import { UserError } from '../util/errors.js';
+import { zonedToUtcIso } from '../util/zone.js';
 import { googleEventId } from './mapper.js';
 
 export interface PlannedChange {
@@ -14,7 +15,7 @@ export interface PlannedDelete {
 }
 
 export interface SafetyReport {
-  /** Events we manage that belong to sources whose fetch fully succeeded (deletion candidates). */
+  /** Events we manage, not yet started, that belong to sources whose fetch fully succeeded. */
   managedInScope: number;
   deletes: number;
   /** deletes / managedInScope, 0 if nothing is in scope. */
@@ -33,7 +34,24 @@ export interface Plan {
   incompleteSources: string[];
   /** Our events that this run does not judge (source not in this run, or not attributable). */
   untouched: ManagedEvent[];
+  /** Our events that already started and that their source no longer returns: they stay for good. */
+  keptPast: ManagedEvent[];
   safety: SafetyReport;
+}
+
+export interface Clock {
+  now: Date;
+  /** Zone in which an all-day date begins. */
+  tz: string;
+}
+
+/** Whether an event in the calendar has begun. Without a readable start it counts as not begun. */
+function hasStarted(start: string | undefined, { now, tz }: Clock): boolean {
+  if (!start) return false;
+  const instant = /^\d{4}-\d{2}-\d{2}$/.test(start)
+    ? zonedToUtcIso(`${start}T00:00:00`, tz)
+    : start;
+  return instant !== undefined && Date.parse(instant) <= now.getTime();
 }
 
 function bySortKey<T>(key: (t: T) => string) {
@@ -47,11 +65,14 @@ function bySortKey<T>(key: (t: T) => string) {
  * Deletions follow two rules from AGENTS.md: an event is a deletion candidate only if its source
  * returned a COMPLETE result, and the run is flagged `exceeded` when the candidates are more than
  * `threshold` of the managed events in that scope.
+ *
+ * Events that already started are history (decision 042): never deleted, and not part of that scope.
  */
 export function diff(
   results: readonly SourceResult[],
   remote: readonly ManagedEvent[],
   threshold: number,
+  clock: Clock = { now: new Date(), tz: 'Europe/Rome' },
 ): Plan {
   const seenSources = new Set<string>();
   const desired = new Map<string, CanonicalEvent>();
@@ -102,6 +123,7 @@ export function diff(
 
   const deletes: PlannedDelete[] = [];
   const untouched: ManagedEvent[] = [];
+  const keptPast: ManagedEvent[] = [];
   let managedInScope = 0;
   for (const r of remote) {
     const attributable =
@@ -110,6 +132,10 @@ export function diff(
       googleEventId(r.source, r.sourceId) === r.googleId;
     if (!attributable || !completeSources.has(r.source as string)) {
       if (!desired.has(r.googleId)) untouched.push(r);
+      continue;
+    }
+    if (hasStarted(r.start, clock)) {
+      if (!desired.has(r.googleId)) keptPast.push(r);
       continue;
     }
     managedInScope++;
@@ -125,6 +151,7 @@ export function diff(
     unchanged,
     incompleteSources: results.filter((r) => !r.complete).map((r) => r.source),
     untouched,
+    keptPast,
     safety: {
       managedInScope,
       deletes: deletes.length,

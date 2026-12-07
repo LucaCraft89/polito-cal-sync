@@ -79,7 +79,10 @@ export async function runSync(
   let plan: Plan;
   try {
     const remote = await deps.calendar.listManaged();
-    plan = diff(results, deps.remoteView ? deps.remoteView(remote) : remote, deps.threshold);
+    plan = diff(results, deps.remoteView ? deps.remoteView(remote) : remote, deps.threshold, {
+      now: now(),
+      tz: deps.tz,
+    });
   } catch (err) {
     const e = toUserError(err);
     finish({

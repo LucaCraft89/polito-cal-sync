@@ -277,7 +277,7 @@ describe('Moodle source in a real sync (fake Google, invented Moodle)', () => {
       DELETE_THRESHOLD: '0.5',
     });
     const deps = {
-      now: () => NOW,
+      now: () => new Date('2027-01-15T07:00:00Z'), // before the invented events, so they can be removed
       sleep: () => Promise.resolve(),
       politoPortal: moodleOpts(w.fetchImpl),
       googleFactory: () => Promise.resolve({ api, calendarId: 'cal' }),
