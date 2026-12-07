@@ -8,6 +8,9 @@ const M1 = new URL('./fixtures/m1', import.meta.url).pathname;
 const M2 = new URL('./fixtures/m2', import.meta.url).pathname;
 const WIPE = new URL('./fixtures/m1-wipe', import.meta.url).pathname;
 
+// The sync fixtures start on 2026-11-05; events that already started are never deleted (decision 042).
+const BEFORE_FIXTURES = () => new Date('2026-11-04T10:00:00Z');
+
 function run(argv: string[], env: NodeJS.ProcessEnv = {}) {
   const out: string[] = [];
   const err: string[] = [];
@@ -17,7 +20,7 @@ function run(argv: string[], env: NodeJS.ProcessEnv = {}) {
     err: (t) => void err.push(t),
     logStream: { write: (s: string) => void logs.push(s) },
   };
-  return runCli(argv, env, io).then((code) => ({
+  return runCli(argv, env, io, argv[0] === 'sync' ? { now: BEFORE_FIXTURES } : {}).then((code) => ({
     code,
     out: out.join('\n'),
     err: err.join('\n'),

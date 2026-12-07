@@ -25,19 +25,25 @@ function io(): { io: CliIo; out: string[]; err: string[]; logs: string[] } {
   };
 }
 
+// Before the first event of fixture M1.
+const deps = { now: () => new Date('2026-11-04T10:00:00Z') };
+
 describe('settings saved by the UI reach the CLI', () => {
   it('settings.json is used, and the environment wins over it', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'pcs-webcli-'));
     new SettingsStore(dir).apply({ set: { deleteThreshold: 0.05 } }, {});
     // fixture M1 deletes 1 of 7 events (14%): refused at 5%, allowed at 30%
     const a = io();
-    expect(await runCli(['sync', '--dry-run', '--fixture', M1], { DATA_DIR: dir }, a.io)).toBe(2);
+    expect(
+      await runCli(['sync', '--dry-run', '--fixture', M1], { DATA_DIR: dir }, a.io, deps),
+    ).toBe(2);
     const b = io();
     expect(
       await runCli(
         ['sync', '--dry-run', '--fixture', M1],
         { DATA_DIR: dir, DELETE_THRESHOLD: '0.3' },
         b.io,
+        deps,
       ),
     ).toBe(0);
   });

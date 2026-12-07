@@ -107,6 +107,11 @@ export function formatReport(report: SyncReport, ctx: FormatContext): string {
   }
   for (const d of plan.deletes) lines.push(`  - delete  ${describeManaged(d.remote, ctx.tz)}`);
   lines.push(`  = ${plan.unchanged} unchanged`);
+  if (plan.keptPast.length > 0) {
+    lines.push(
+      `  · ${plural(plan.keptPast.length, 'past event')} of ours kept (already started, no longer returned by the source)`,
+    );
+  }
   if (plan.untouched.length > 0) {
     lines.push(
       `  · ${plural(plan.untouched.length, 'event')} of ours left alone (their source is not part of this run, or its fetch was incomplete)`,

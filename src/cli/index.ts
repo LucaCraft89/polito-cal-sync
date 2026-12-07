@@ -175,6 +175,7 @@ async function syncCommand(
         threshold: config.deleteThreshold,
         logger,
         ...(state ? { state } : {}),
+        ...(deps.now ? { now: deps.now } : {}),
       },
       fixture.results,
       { dryRun, force },

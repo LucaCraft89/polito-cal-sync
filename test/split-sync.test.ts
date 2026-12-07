@@ -39,7 +39,13 @@ function world(o: { threshold?: number } = {}) {
   const api = new MemoryEventsApi();
   const cal = (id: string) =>
     new OwnedCalendar(api, id, { sleep: () => Promise.resolve(), random: () => 1 });
-  const deps = { polito: cal(POLITO), moodle: cal(MOODLE), tz: TZ, threshold: o.threshold ?? 0.3 };
+  const deps = {
+    polito: cal(POLITO),
+    moodle: cal(MOODLE),
+    tz: TZ,
+    threshold: o.threshold ?? 0.3,
+    now: () => new Date('2026-11-01T00:00:00Z'), // before every event here
+  };
   const live = (id: string) => api.snapshot(id).filter((e) => e.status !== 'cancelled');
   const seed = (id: string, e: ReturnType<typeof toCanonical>) =>
     api.seed(id, { ...toGoogleEvent(e, TZ), id: googleEventId(e.source, e.sourceId) });

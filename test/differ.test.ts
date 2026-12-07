@@ -144,3 +144,29 @@ describe('diff', () => {
     expect(plan.creates.map((c) => c.event.sourceId)).toEqual(['ev-1', 'ev-2', 'ev-3']);
   });
 });
+
+describe('events that already started', () => {
+  const clock = { now: new Date('2026-12-07T12:00:00Z'), tz: 'Europe/Rome' };
+  const past = (n: number) => managed(n, { start: '2026-11-23T14:30:00+01:00' });
+  const future = (n: number) => managed(n, { start: '2026-12-14T14:30:00+01:00' });
+
+  it('are kept and do not count toward the limit', () => {
+    const plan = diff([result([3, 4])], [past(1), past(2), future(3), future(4)], 0.3, clock);
+    expect(plan.deletes).toEqual([]);
+    expect(plan.keptPast.map((r) => r.sourceId)).toEqual(['ev-1', 'ev-2']);
+    expect(plan.safety).toMatchObject({ managedInScope: 2, deletes: 0, exceeded: false });
+  });
+
+  it('do not dilute the limit for upcoming events', () => {
+    const plan = diff([result([1, 2])], [past(1), past(2), future(3)], 0.3, clock);
+    expect(plan.safety).toMatchObject({ managedInScope: 1, deletes: 1, exceeded: true });
+  });
+
+  it('reads an all-day date in the configured zone', () => {
+    const today = managed(1, { start: '2026-12-07' });
+    const tomorrow = managed(2, { start: '2026-12-08' });
+    const plan = diff([result([])], [today, tomorrow], 0.3, clock);
+    expect(plan.keptPast.map((r) => r.sourceId)).toEqual(['ev-1']);
+    expect(plan.deletes.map((d) => d.remote.sourceId)).toEqual(['ev-2']);
+  });
+});
